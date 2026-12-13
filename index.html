@@ -1,0 +1,1129 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>声音图谱分析台 · 录制 / 评判 / 保存 / 图像分析</title>
+<style>
+:root{
+  --bg:#0b0e1a;--card:rgba(255,255,255,.055);--line:rgba(255,255,255,.11);
+  --txt:#edf0ff;--sub:#9aa2c0;--gold:#f5c26b;--gold2:#ffdf9e;
+  --blue:#6ea8ff;--green:#5fd0a5;--purple:#b48aff;--red:#ff8a8a;
+  --shadow:0 12px 36px rgba(0,0,0,.4);
+}
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,"PingFang SC","Noto Sans SC","Microsoft YaHei",sans-serif;
+  background:radial-gradient(900px 600px at 85% -10%,#241a46 0%,transparent 60%),
+             radial-gradient(800px 600px at -10% 100%,#0e2b45 0%,transparent 55%),
+             var(--bg);color:var(--txt);min-height:100vh}
+.app{max-width:620px;margin:0 auto;padding:16px 16px 70px}
+.hidden{display:none!important}
+
+header{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.brand{display:flex;align-items:center;gap:10px}
+.brand .eq{display:flex;align-items:flex-end;gap:3px;height:26px;width:30px}
+.brand .eq i{width:4px;border-radius:3px;background:linear-gradient(180deg,var(--gold2),var(--gold));animation:eq 1s ease-in-out infinite}
+.brand .eq i:nth-child(1){height:40%}.brand .eq i:nth-child(2){height:85%;animation-delay:.15s}
+.brand .eq i:nth-child(3){height:60%;animation-delay:.3s}.brand .eq i:nth-child(4){height:100%;animation-delay:.45s}
+@keyframes eq{0%,100%{transform:scaleY(.5)}50%{transform:scaleY(1)}}
+.brand h1{font-size:17px;letter-spacing:1px}.brand small{display:block;font-size:10px;color:var(--sub);font-weight:400}
+.badge{font-size:10px;color:var(--gold);border:1px solid rgba(245,194,107,.35);padding:3px 9px;border-radius:99px;background:rgba(245,194,107,.07)}
+
+nav{display:flex;gap:6px;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:14px;padding:5px;margin-bottom:14px}
+nav button{flex:1;border:none;background:transparent;color:var(--sub);font-size:13px;padding:10px 4px;border-radius:10px;cursor:pointer;transition:.2s}
+nav button.on{background:linear-gradient(135deg,rgba(245,194,107,.2),rgba(180,138,255,.18));color:var(--gold2);font-weight:600}
+
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px;backdrop-filter:blur(8px);box-shadow:var(--shadow);margin-bottom:14px}
+.sec{font-size:14px;color:var(--gold2);margin-bottom:12px;letter-spacing:.5px;display:flex;align-items:center;gap:8px}
+.sec::before{content:"";width:4px;height:14px;border-radius:2px;background:linear-gradient(180deg,var(--gold2),var(--gold))}
+.tip{font-size:12px;color:var(--sub);line-height:1.8}
+canvas{display:block;width:100%;border-radius:12px;background:rgba(0,0,0,.3);border:1px solid rgba(255,255,255,.07)}
+.metrics{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:10px}
+.metric{background:rgba(255,255,255,.05);border-radius:12px;padding:10px 6px;text-align:center}
+.metric b{display:block;font-size:15px;font-variant-numeric:tabular-nums}
+.metric span{font-size:10px;color:var(--sub)}
+.btn{width:100%;border:none;border-radius:13px;padding:14px;font-size:15px;font-weight:600;letter-spacing:1px;cursor:pointer;
+  background:linear-gradient(135deg,var(--gold2),var(--gold));color:#3b2b11;box-shadow:0 8px 22px rgba(245,194,107,.2)}
+.btn:active{transform:scale(.985)}
+.btn.ghost{background:rgba(255,255,255,.07);color:var(--txt);border:1px solid var(--line);box-shadow:none}
+.btn.danger{background:rgba(255,138,138,.12);color:var(--red);border:1px solid rgba(255,138,138,.35);box-shadow:none}
+.btn.sm{padding:10px;font-size:13px}
+.btn-row{display:flex;gap:9px;margin-top:10px}
+.btn-row .btn{margin:0}
+
+.rec-btn{width:80px;height:80px;border-radius:50%;border:none;cursor:pointer;margin:14px auto 8px;display:block;position:relative;
+  background:radial-gradient(circle at 35% 35%,#ff8080,#bd2f2f);box-shadow:0 10px 28px rgba(189,47,47,.38)}
+.rec-btn .core{width:28px;height:28px;border-radius:8px;background:#fff;margin:auto;transition:.25s}
+.rec-btn.on .core{border-radius:50%;width:24px;height:24px;animation:pulse 1.2s infinite}
+.rec-btn.on::after{content:"";position:absolute;inset:-9px;border:2px solid rgba(255,120,120,.5);border-radius:50%;animation:ring 1.4s infinite}
+@keyframes pulse{50%{transform:scale(.85)}}@keyframes ring{0%{transform:scale(.9);opacity:.8}100%{transform:scale(1.35);opacity:0}}
+.rec-status{text-align:center;font-size:12px;color:var(--sub)}
+.timer{text-align:center;font-size:30px;font-weight:200;letter-spacing:2px;margin-top:6px;font-variant-numeric:tabular-nums}
+
+.score-top{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.score-big{font-size:52px;font-weight:200;line-height:1;color:var(--gold2);font-variant-numeric:tabular-nums}
+.score-big small{font-size:17px;color:var(--sub)}
+.grade{padding:6px 16px;border-radius:99px;font-size:12px;font-weight:600;letter-spacing:1px}
+.grade.great{background:rgba(95,208,165,.14);color:var(--green);border:1px solid rgba(95,208,165,.4)}
+.grade.good{background:rgba(110,168,255,.14);color:var(--blue);border:1px solid rgba(110,168,255,.4)}
+.grade.mid{background:rgba(245,194,107,.14);color:var(--gold);border:1px solid rgba(245,194,107,.4)}
+.grade.low{background:rgba(255,138,138,.14);color:var(--red);border:1px solid rgba(255,138,138,.4)}
+.chart-grid{display:grid;grid-template-columns:1fr;gap:12px}
+.chart-title{font-size:12px;color:var(--sub);margin:2px 0 5px;display:flex;justify-content:space-between}
+.chart-title b{color:var(--gold2);font-weight:500}
+.dim{background:rgba(255,255,255,.04);border-radius:12px;padding:11px 13px;margin-bottom:8px}
+.dim .dh{display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px}
+.dim .dh b{font-weight:600}
+.bar{height:6px;border-radius:5px;background:rgba(255,255,255,.08);overflow:hidden}
+.bar i{display:block;height:100%;width:0;border-radius:5px;transition:width .15s linear}
+.dim p{font-size:11.5px;color:var(--sub);line-height:1.7;margin-top:7px}
+.kv{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.kv div{background:rgba(255,255,255,.04);border-radius:11px;padding:9px 11px}
+.kv span{font-size:10px;color:var(--sub);display:block}.kv b{font-size:14px;font-variant-numeric:tabular-nums}
+
+.item{background:rgba(255,255,255,.045);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;cursor:pointer}
+.item .ih{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.item .ih b{font-size:14px}.item .ih span{font-size:11px;color:var(--sub)}
+.item img{width:100%;height:110px;object-fit:cover;border-radius:10px;margin-top:9px;background:#0a0d18}
+.empty{text-align:center;color:var(--sub);font-size:13px;padding:36px 10px;line-height:1.8}
+.upload{border:2px dashed rgba(245,194,107,.35);border-radius:16px;padding:30px 14px;text-align:center;cursor:pointer;background:rgba(245,194,107,.04)}
+.upload:active{background:rgba(245,194,107,.09)}
+.upload .ic{font-size:34px;margin-bottom:8px}
+.palette{display:flex;gap:5px;height:26px;border-radius:8px;overflow:hidden;margin-top:10px}
+.palette i{flex:1;display:block}
+.anal-line{display:flex;justify-content:space-between;font-size:12px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.07)}
+.anal-line:last-child{border:none}
+.anal-line span{color:var(--sub)}.anal-line b{font-weight:500}
+#curveCanvas{max-height:320px;object-fit:contain}
+.toast{position:fixed;left:50%;bottom:32px;transform:translateX(-50%);background:rgba(20,16,42,.96);border:1px solid var(--line);
+  padding:11px 18px;border-radius:11px;font-size:13px;z-index:99;box-shadow:var(--shadow);max-width:86%;text-align:center}
+.loading{text-align:center;padding:36px 12px;color:var(--sub);font-size:13px}
+.spin{width:34px;height:34px;border-radius:50%;border:3px solid rgba(245,194,107,.2);border-top-color:var(--gold);
+  animation:sp 1s linear infinite;margin:0 auto 14px}@keyframes sp{to{transform:rotate(360deg)}}
+.foot{text-align:center;font-size:10px;color:rgba(255,255,255,.3);line-height:1.7;margin-top:20px}
+.modal{position:fixed;inset:0;background:rgba(5,7,15,.92);z-index:100;display:flex;flex-direction:column;padding:16px;overflow:auto}
+.modal .mh{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px}
+.modal .mh b{font-size:15px}
+.modal .mh button{background:rgba(255,255,255,.1);border:none;color:var(--txt);border-radius:8px;padding:7px 13px;cursor:pointer;font-size:13px}
+.modal img{width:100%;border-radius:12px}
+.scene-tabs{display:flex;gap:6px;margin-bottom:10px;flex-wrap:wrap}
+.scene-tabs button{flex:1;min-width:78px;border:1px solid var(--line);background:rgba(255,255,255,.04);color:var(--sub);
+  border-radius:9px;padding:8px 4px;font-size:12px;cursor:pointer}
+.scene-tabs button.on{background:rgba(245,194,107,.15);border-color:var(--gold);color:var(--gold2);font-weight:600}
+.pc{border-radius:12px;padding:11px 13px;margin-bottom:8px;font-size:12px;line-height:1.8}
+.pc.pro{background:rgba(95,208,165,.08);border:1px solid rgba(95,208,165,.28)}
+.pc.con{background:rgba(255,138,138,.08);border:1px solid rgba(255,138,138,.28)}
+.pc b{display:block;margin-bottom:3px;font-size:13px}
+.pc.pro b{color:var(--green)}.pc.con b{color:var(--red)}
+.db-note{font-size:11px;color:var(--sub);line-height:1.7}
+.chart-note{font-size:11.5px;color:var(--sub);line-height:1.7;margin:2px 0 10px;padding:9px 11px;background:rgba(255,255,255,.04);border-radius:9px}
+.gain-box{display:flex;align-items:center;gap:10px;background:rgba(245,194,107,.07);border:1px solid rgba(245,194,107,.25);
+  border-radius:12px;padding:10px 12px;margin:8px 0}
+.gain-box>span{font-size:12px;color:var(--gold2);white-space:nowrap}
+.gain-box input[type=range]{flex:1;accent-color:var(--gold);cursor:pointer}
+.gain-box b{font-size:13px;color:var(--gold2);min-width:44px;text-align:right;font-variant-numeric:tabular-nums}
+.issue-card{border-radius:12px;padding:12px 14px;margin-bottom:8px;font-size:12px;line-height:1.75}
+.issue-card.alert{background:rgba(255,80,80,.10);border:1px solid rgba(255,90,90,.42)}
+.issue-card.ok{background:rgba(95,208,165,.07);border:1px solid rgba(95,208,165,.24)}
+.issue-card b{font-size:13px;display:flex;align-items:center;justify-content:space-between;margin-bottom:4px}
+.issue-card.alert b{color:#ff7676}.issue-card.ok b{color:var(--green)}
+.issue-badge{font-size:10px;padding:2px 8px;border-radius:99px;font-weight:400}
+.issue-card.alert .issue-badge{background:rgba(255,90,90,.22);color:#ff9a9a}
+.issue-card.ok .issue-badge{background:rgba(95,208,165,.15);color:var(--green)}
+.issue-card p{color:var(--sub);margin:3px 0}
+.issue-card .fix{color:var(--gold2)}
+</style>
+</head>
+<body>
+<div class="app">
+<header>
+  <div class="brand"><div class="eq"><i></i><i></i><i></i><i></i></div>
+    <div><h1>声音图谱分析台</h1><small>VOICE ATLAS STUDIO</small></div></div>
+  <div class="badge">本地处理 · 不上传</div>
+</header>
+
+<nav>
+  <button class="on" id="tab-record" onclick="tab('record')">🎙️ 录制分析</button>
+  <button id="tab-library" onclick="tab('library')">🗂️ 声音库</button>
+  <button id="tab-image" onclick="tab('image')">🖼️ 图片分析</button>
+</nav>
+
+<!-- ============ 录制页 ============ -->
+<div id="page-record">
+  <div class="card">
+    <div class="sec">实时声音示波器</div>
+    <canvas id="scope" width="1200" height="420"></canvas>
+    <div class="metrics">
+      <div class="metric"><b id="m-vol">-∞</b><span>音量 dB</span></div>
+      <div class="metric"><b id="m-freq">—</b><span>基频 Hz</span></div>
+      <div class="metric"><b id="m-peak">—</b><span>峰值频率 Hz</span></div>
+    </div>
+    <div class="timer" id="clock">00:00</div>
+    <button class="rec-btn" id="recBtn" onclick="toggleRec()"><div class="core"></div></button>
+    <div class="rec-status" id="recStatus">点击按钮开始录制，再次点击结束</div>
+  </div>
+  <div class="card"><div class="sec">使用说明</div>
+    <div class="tip">对着麦克风说话、朗读或唱歌，上方会实时绘制<strong>波形曲线</strong>（金色）和<strong>频谱曲线</strong>（紫色）。
+    录制结束后自动生成 5 张图谱、量化评判与改进建议，录音与图谱可保存到「声音库」随时回听回看。</div>
+  </div>
+  <div id="result" class="hidden">
+    <div class="card">
+      <div class="score-top"><div><div style="font-size:12px;color:var(--sub)">声音综合评判</div>
+        <div class="score-big"><span id="r-score">0</span><small>/100</small></div></div>
+        <div class="grade good" id="r-grade">良好</div></div>
+    </div>
+    <div class="card"><div class="sec">声音图谱（可导出图片）</div>
+      <div class="chart-grid">
+        <div><div class="chart-title"><span>① 振幅波形图</span><b>时间 × 响度</b></div><canvas id="c-wave" width="1000" height="280"></canvas></div>
+        <div><div class="chart-title"><span>② 平均频谱曲线</span><b>频率 × 能量</b></div><canvas id="c-spec" width="1000" height="280"></canvas></div>
+        <div><div class="chart-title"><span>③ 音高轨迹曲线</span><b>时间 × 基频</b></div><canvas id="c-pitch" width="1000" height="280"></canvas></div>
+        <div><div class="chart-title"><span>④ 响度包络曲线</span><b>时间 × dB</b></div><canvas id="c-loud" width="1000" height="280"></canvas></div>
+        <div><div class="chart-title"><span>⑤ 声谱热力图</span><b>时间 × 频率 × 能量</b></div><canvas id="c-heat" width="1000" height="360"></canvas></div>
+      </div>
+    </div>
+    <div class="card"><div class="sec">声学数据</div><div class="kv" id="r-kv"></div></div>
+    <div class="card"><div class="sec">分项评判</div><div id="r-dims"></div></div>
+    <div class="card"><div class="sec">🔴 发音问题诊断（标红项为检出问题）</div>
+      <div id="issue-list"></div>
+      <div class="tip" style="margin-top:6px">以下为基于声学特征的近似分析，供练习参考；气息断裂区段已在上方波形图用红色标出。</div>
+    </div>
+    <div class="card"><div class="sec">🏛️ 数据库评判 · 优点与缺点</div>
+      <div class="scene-tabs" id="scene-tabs"></div>
+      <div id="db-result"></div>
+      <div id="db-history"></div>
+    </div>
+    <div class="card">
+      <div class="btn-row"><button class="btn" onclick="saveSession()">💾 保存到声音库</button>
+      <button class="btn ghost" onclick="exportCharts()">⬇️ 导出图谱图片</button></div>
+      <div class="btn-row"><button class="btn ghost" onclick="downloadAudio()">🎵 下载录音</button>
+      <button class="btn ghost" onclick="resetRec()">🔄 重新录制</button></div>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 声音库 ============ -->
+<div id="page-library" class="hidden">
+  <div class="card"><div class="sec">我的录音 <span id="lib-count" style="color:var(--sub);font-size:11px;font-weight:400"></span></div>
+    <div id="lib-list"></div>
+  </div>
+  <div class="card"><div class="sec">评判标准库（内置声学数据库）</div>
+    <div class="tip" id="db-standard"></div>
+  </div>
+  <div class="card"><div class="sec">已保存的图谱图片</div><div id="lib-images"></div></div>
+</div>
+
+<!-- ============ 图片分析 ============ -->
+<div id="page-image" class="hidden">
+  <div class="card" onclick="document.getElementById('fileInput').click()">
+    <div class="upload"><div class="ic">🖼️</div><b style="font-size:14px">点击上传图片进行分析</b>
+      <div class="tip" style="margin-top:6px">可上传声音图谱截图、波形图或任意图片<br>自动分析亮度、对比度、色彩与主曲线走势</div></div>
+    <input type="file" id="fileInput" accept="image/*" class="hidden" onchange="onImage(event)">
+  </div>
+  <div id="img-result" class="hidden">
+    <div class="card"><div class="sec">图片预览</div><canvas id="viewCanvas" width="1000" height="700"></canvas></div>
+    <div class="card"><div class="sec">分析结果</div>
+      <div id="img-lines"></div>
+      <div class="palette" id="palette"></div>
+      <div class="tip" style="margin-top:8px">色带为图片主色调分布（按像素占比排序）</div>
+    </div>
+    <div class="card"><div class="sec">主曲线提取</div>
+      <canvas id="curveCanvas" width="1000" height="420"></canvas>
+      <div class="tip" style="margin-top:8px" id="curve-desc"></div>
+    </div>
+    <div class="card"><div class="btn-row">
+      <button class="btn" onclick="saveImageAnalysis()">💾 保存到图片库</button>
+      <button class="btn ghost" onclick="document.getElementById('fileInput').click()">📷 换一张</button></div></div>
+  </div>
+  <div class="card"><div class="sec">图片库</div><div id="img-gallery"></div></div>
+</div>
+
+<div class="foot">声音图谱分析台 · 全部运算在本地浏览器完成<br>录音保存在本机数据库中，不会上传到任何服务器</div>
+</div>
+
+<!-- 详情弹窗 -->
+<div class="modal hidden" id="modal">
+  <div class="mh"><b id="modal-title">详情</b><button onclick="closeModal()">关闭 ✕</button></div>
+  <div id="modal-body"></div>
+</div>
+
+<script>
+/* ================= 基础状态 ================= */
+const $=id=>document.getElementById(id);
+let mode=null, audioCtx=null, analyser=null, micStream=null, mediaRec=null, chunks=[];
+let recording=false, recStart=0, timerId=null, rafId=null;
+let frames=[], lastReport=null, lastBlobUrl=null;
+let audioReady=true; // 录音数据是否已收集完成
+let recordingFinalizePromise=Promise.resolve(), finalizeActiveRecording=()=>{};
+let recordingMimeType="audio/webm";
+let playbackCtx=null, playbackGain=null, playbackSrc=null, playbackEl=null; // 回放增益控制
+let playbackAnalyser=null, playbackRaf=null, playbackTimeBuf=null, playbackFreqBuf=null; // 回放实时谱线
+let timeBuf, freqBuf, floatBuf;
+const SPECTRUM_BINS=72;
+
+function tab(name){
+  ["record","library","image"].forEach(n=>{
+    $("page-"+n).classList.toggle("hidden",n!==name);
+    $("tab-"+n).classList.toggle("on",n===name);
+  });
+  if(name==="library") loadLibrary();
+  if(name==="image") loadGallery();
+  window.scrollTo(0,0);
+}
+function toast(msg){const t=document.createElement("div");t.className="toast";t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),3200);}
+const fmt=s=>{const m=Math.floor(s/60),ss=Math.floor(s%60);return String(m).padStart(2,"0")+":"+String(ss).padStart(2,"0");};
+const mean=a=>a.reduce((x,y)=>x+y,0)/(a.length||1);
+const std=a=>{const m=mean(a);return Math.sqrt(mean(a.map(v=>(v-m)*(v-m))));};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+/* ================= IndexedDB ================= */
+let _db=null;
+function openDB(){
+  if(_db)return Promise.resolve(_db);
+  return new Promise((res,rej)=>{
+    const req=indexedDB.open("voiceAtlasDB",1);
+    req.onupgradeneeded=()=>{const db=req.result;
+      if(!db.objectStoreNames.contains("sessions"))db.createObjectStore("sessions",{keyPath:"id"});
+      if(!db.objectStoreNames.contains("images"))db.createObjectStore("images",{keyPath:"id"});};
+    req.onsuccess=()=>{_db=req.result;res(_db);};req.onerror=()=>rej(req.error);
+  });
+}
+async function dbPut(store,obj){const db=await openDB();return new Promise((res,rej)=>{
+  const t=db.transaction(store,"readwrite");
+  const req=t.objectStore(store).put(obj);
+  req.onerror=()=>rej(req.error||new Error("写入失败"));
+  t.oncomplete=()=>res();
+  t.onerror=()=>rej(t.error||new Error("事务失败"));
+  t.onabort=()=>rej(t.error||new Error("事务被中止（可能存储空间不足）"));
+});}
+async function dbAll(store){const db=await openDB();return new Promise((res,rej)=>{
+  const r=db.transaction(store,"readonly").objectStore(store).getAll();
+  r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);
+});}
+async function dbDel(store,id){const db=await openDB();return new Promise((res,rej)=>{
+  const t=db.transaction(store,"readwrite");
+  t.objectStore(store).delete(id);
+  t.oncomplete=()=>res();t.onerror=()=>rej(t.error);t.onabort=()=>rej(t.error||new Error("删除被中止"));
+});}
+
+/* ================= 音频工具 ================= */
+function rmsFromBytes(buf){let s=0;for(let i=0;i<buf.length;i++){const v=(buf[i]-128)/128;s+=v*v;}return Math.sqrt(s/buf.length);}
+function compressSpectrum(buf,n){
+  const out=new Array(n).fill(0), len=buf.length;
+  for(let i=0;i<n;i++){
+    const a=Math.floor(Math.pow(i/n,1.8)*len/2), b=Math.max(a+1,Math.floor(Math.pow((i+1)/n,1.8)*len/2));
+    let mx=0;for(let k=a;k<b&&k<len;k++)mx=Math.max(mx,buf[k]);
+    out[i]=mx/255;
+  }
+  return out;
+}
+function detectPitch(buf,sr){
+  // 截取中间 1024 点：自相关为 O(n²)，样本减半可提速约 4 倍
+  if(buf.length>1024){const off=(buf.length-1024)>>1;buf=buf.subarray(off,off+1024);}
+  const N=buf.length;if(rmsFloat(buf)<0.008)return 0;
+  let r1=0,r2=N-1;
+  for(let i=0;i<N/2;i++)if(Math.abs(buf[i])<0.2){r1=i;break;}
+  for(let i=1;i<N/2;i++)if(Math.abs(buf[N-i])<0.2){r2=N-i;break;}
+  const b=buf.slice(r1,r2),n=b.length;if(n<100)return 0;
+  const c=new Float32Array(n);
+  for(let l=0;l<n;l++)for(let i=0;i<n-l;i++)c[l]+=b[i]*b[i+l];
+  let d=0;while(d<n-1&&c[d]>c[d+1])d++;
+  let mx=-1,mp=-1;
+  for(let l=Math.floor(sr/600);l<Math.min(n-1,Math.floor(sr/65));l++)if(c[l]>mx){mx=c[l];mp=l;}
+  if(mp<2)return 0;
+  const a=c[mp-1],bb=c[mp],cc=c[mp+1],den=a-2*bb+cc;
+  const tau=mp+(den?0.5*(a-cc)/den:0);
+  return tau>0?sr/tau:0;
+}
+function rmsFloat(buf){let s=0;for(let i=0;i<buf.length;i++)s+=buf[i]*buf[i];return Math.sqrt(s/buf.length);}
+const dbOf=r=>r>0.0001?20*Math.log10(r):-90;
+
+/* ================= 录制 ================= */
+async function toggleRec(){recording?finishRec():await startRec();}
+function preferredRecordingMimeType(){
+  if(typeof MediaRecorder==="undefined"||!MediaRecorder.isTypeSupported)return "";
+  return ["audio/webm;codecs=opus","audio/webm","audio/ogg;codecs=opus","audio/mp4"]
+    .find(type=>MediaRecorder.isTypeSupported(type))||"";
+}
+async function waitForRecordingFinalization(){
+  if(recording){toast("请先结束当前录音");return false;}
+  if(audioReady)return true;
+  let timeoutId;
+  const completed=await Promise.race([
+    recordingFinalizePromise.then(()=>true),
+    new Promise(resolve=>{timeoutId=setTimeout(()=>resolve(false),10000);})
+  ]);
+  clearTimeout(timeoutId);
+  if(!completed||!audioReady){toast("录音仍在结束处理中，请稍后重试");return false;}
+  return true;
+}
+function buildRecordingBlob(){
+  if(!chunks.length)return null;
+  return new Blob(chunks,{type:recordingMimeType||chunks[0].type||"audio/webm"});
+}
+async function validateRecordingBlob(blob){
+  if(!blob||!blob.size)return false;
+  const type=(blob.type||"").toLowerCase();
+  if(!type.includes("webm")&&!type.includes("matroska"))return true;
+  const head=new Uint8Array(await blob.slice(0,4).arrayBuffer());
+  return head.length===4&&head[0]===0x1a&&head[1]===0x45&&head[2]===0xdf&&head[3]===0xa3;
+}
+function audioExtension(type){
+  type=(type||"").toLowerCase();
+  if(type.includes("ogg"))return "ogg";
+  if(type.includes("mp4"))return "m4a";
+  return "webm";
+}
+async function startRec(){
+  if(!audioReady&&!(await waitForRecordingFinalization()))return;
+  if(!analyser){
+    try{
+      micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:true,autoGainControl:false}});
+    }catch(e){toast("无法访问麦克风，请允许浏览器 microphone 权限");return;}
+    audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+    analyser=audioCtx.createAnalyser();analyser.fftSize=2048;analyser.smoothingTimeConstant=.7;
+    audioCtx.createMediaStreamSource(micStream).connect(analyser);
+    timeBuf=new Uint8Array(analyser.fftSize);freqBuf=new Uint8Array(analyser.frequencyBinCount);
+    floatBuf=new Float32Array(analyser.fftSize);
+  }
+  await audioCtx.resume();
+  recording=true;frames=[];chunks=[];recStart=performance.now();
+  audioReady=false;
+  $("result").classList.add("hidden");
+  if(lastBlobUrl){URL.revokeObjectURL(lastBlobUrl);lastBlobUrl=null;}
+  let resolveFinalization=()=>{};
+  try{
+    const sessionChunks=[];
+    const requestedType=preferredRecordingMimeType();
+    const recorder=requestedType?new MediaRecorder(micStream,{mimeType:requestedType}):new MediaRecorder(micStream);
+    mediaRec=recorder;
+    recordingMimeType=recorder.mimeType||requestedType||"audio/webm";
+    recordingFinalizePromise=new Promise(resolve=>{resolveFinalization=resolve;});
+    let finalized=false;
+    const finalize=()=>{
+      if(finalized)return;
+      finalized=true;
+      if(mediaRec===recorder){chunks=sessionChunks;audioReady=true;}
+      resolveFinalization();
+    };
+    finalizeActiveRecording=finalize;
+    recorder.ondataavailable=e=>{if(e.data&&e.data.size)sessionChunks.push(e.data);};
+    recorder.onstop=finalize;
+    recorder.onerror=e=>{console.error("录音器错误：",e);finalize();};
+    recorder.start(500); // 每次录音使用独立分片数组，避免前后录音串包
+  }catch(e){
+    console.error("无法启动录音器：",e);
+    mediaRec=null;audioReady=true;resolveFinalization();recordingFinalizePromise=Promise.resolve();
+  }
+  $("recBtn").classList.add("on");$("recStatus").textContent="录制中… 再次点击结束";
+  timerId=setInterval(()=>{$("clock").textContent=fmt((performance.now()-recStart)/1000);},100);
+  drawScope();
+}
+function drawScope(){
+  const cv=$("scope"),ctx=cv.getContext("2d"),W=cv.width,H=cv.height;
+  let tick=0;
+  const loop=()=>{
+    if(!recording){ctx.clearRect(0,0,W,H);return;}
+    analyser.getByteTimeDomainData(timeBuf);analyser.getByteFrequencyData(freqBuf);
+    ctx.clearRect(0,0,W,H);
+    ctx.fillStyle="rgba(0,0,0,.28)";ctx.fillRect(0,0,W,H);
+    ctx.strokeStyle="rgba(255,255,255,.08)";ctx.lineWidth=1;
+    for(let g=1;g<5;g++){ctx.beginPath();ctx.moveTo(0,H*g/5);ctx.lineTo(W,H*g/5);ctx.stroke();}
+    // 波形
+    ctx.beginPath();ctx.lineWidth=3;ctx.strokeStyle="#f5c26b";
+    for(let i=0;i<timeBuf.length;i+=2){const x=i/timeBuf.length*W,y=H/2-(timeBuf[i]-128)/128*H*.42;i?ctx.lineTo(x,y):ctx.moveTo(x,y);}
+    ctx.stroke();
+    // 频谱（下半区）
+    ctx.beginPath();ctx.lineWidth=2.5;ctx.strokeStyle="rgba(180,138,255,.95)";
+    const N=110;
+    for(let i=0;i<N;i++){
+      const idx=Math.floor(Math.pow(i/N,1.6)*freqBuf.length*.65);
+      const x=i/N*W,y=H-freqBuf[idx]/255*H*.46;
+      i?ctx.lineTo(x,y):ctx.moveTo(x,y);
+    }
+    ctx.stroke();
+    // 数据采样（约每 3 帧存一帧）
+    const rms=rmsFromBytes(timeBuf);
+    if(++tick%3===0){
+      let pitch=0;
+      if(tick%24===0){analyser.getFloatTimeDomainData(floatBuf);pitch=detectPitch(floatBuf,audioCtx.sampleRate);}
+      let peak=0,peakIdx=0;
+      for(let i=2;i<freqBuf.length;i++)if(freqBuf[i]>peak){peak=freqBuf[i];peakIdx=i;}
+      frames.push({t:(performance.now()-recStart)/1000,rms,pitch,peakHz:peak>12?peakIdx*audioCtx.sampleRate/analyser.fftSize:0,spec:compressSpectrum(freqBuf,SPECTRUM_BINS)});
+      $("m-vol").textContent=dbOf(rms)>-90?dbOf(rms).toFixed(1):"-∞";
+      if(pitch>0)$("m-freq").textContent=Math.round(pitch);
+      if(peak>12)$("m-peak").textContent=Math.round(peakIdx*audioCtx.sampleRate/analyser.fftSize);
+    }
+    rafId=requestAnimationFrame(loop);
+  };
+  loop();
+}
+function finishRec(){
+  if(!recording)return;
+  recording=false;clearInterval(timerId);cancelAnimationFrame(rafId);
+  $("recBtn").classList.remove("on");
+  const dur=(performance.now()-recStart)/1000;
+  $("recStatus").textContent="录制结束 · 时长 "+fmt(dur)+" · 图谱已生成";
+  // 最终 dataavailable 会先于 stop 事件到达，下载和保存统一等待 stop 完成
+  if(mediaRec&&mediaRec.state!=="inactive"){
+    try{mediaRec.requestData();}catch(e){}
+    try{mediaRec.stop();}catch(e){console.error("停止录音失败：",e);finalizeActiveRecording();}
+  }else audioReady=true;
+  if(frames.length<10){toast("录制时间太短，请至少录制 1 秒");return;}
+  analyzeAndRender(dur);
+}
+async function resetRec(){
+  if(!await waitForRecordingFinalization())return;
+  $("result").classList.add("hidden");frames=[];chunks=[];lastReport=null;audioReady=true;
+  $("clock").textContent="00:00";$("recStatus").textContent="点击按钮开始录制，再次点击结束";
+  $("m-vol").textContent="-∞";$("m-freq").textContent="—";$("m-peak").textContent="—";
+  $("scope").getContext("2d").clearRect(0,0,$("scope").width,$("scope").height);
+}
+
+/* ================= 发音问题诊断（声学特征近似分析） ================= */
+function diagnoseIssues(frames,rmsArr,avgRms,dyn,pitchVar,pitches,avgF0,avgSpec){
+  const issues=[];
+  const thr=avgRms*0.3;
+  // 1) 气息不连贯：短促的低能量断裂 + 音量骤变次数
+  let shortBreaks=0,gap=0,abrupt=0;
+  for(let i=0;i<rmsArr.length;i++){
+    if(rmsArr[i]<thr){gap++;}
+    else{if(gap>0&&gap<=14)shortBreaks++;gap=0;}
+    if(i>1&&Math.abs(rmsArr[i]-rmsArr[i-1])>avgRms*0.6)abrupt++;
+  }
+  const breathBad=shortBreaks>=2||abrupt>=rmsArr.length*0.1;
+  // 记录气息断裂的帧区间（用于波形图标红）
+  const breathSegments=[];gap=0;
+  for(let i=0;i<rmsArr.length;i++){
+    if(rmsArr[i]<thr){if(gap===0)var s=i;gap++;}
+    else{if(gap>0&&gap<=14)breathSegments.push({s,e:i});gap=0;}
+  }
+  issues.push({key:"气息不连贯",bad:breathBad,
+    detail:`短促断气 ${shortBreaks} 处，音量突变 ${abrupt} 次`,
+    fix:"用一口气稳定托住一个完整词组，避免句中频繁换气；练习数枣或长音「嘶——」保持气息均匀。",
+    segments:breathSegments});
+  // 2) 平淡无情感：音高变化率与响度动态都低
+  const flatBad=pitchVar<0.06&&dyn<0.28;
+  issues.push({key:"平淡无情感",bad:flatBad,
+    detail:`音高起伏 ${(pitchVar*100).toFixed(0)}%，响度动态 ${(dyn*100).toFixed(0)}%`,
+    fix:"给关键词加重音、句尾做升降调；朗读前先进入情境，用强弱和节奏变化带动情绪。",segments:[]});
+  // 3) 字头咬不准：起音瞬态弱（音节起始能量上升太缓）
+  //    用相邻帧能量的最大正跃升衡量，弱起音比例过高则判定
+  let weakHead=0,headCount=0;
+  for(let i=1;i<rmsArr.length-1;i++){
+    if(rmsArr[i-1]<thr*1.5&&rmsArr[i]>=thr*1.5){
+      headCount++;
+      const jump=(rmsArr[i]-rmsArr[i-1])/avgRms;
+      if(jump<0.25)weakHead++;
+    }
+  }
+  const headBad=headCount>=3&&weakHead/headCount>0.55;
+  issues.push({key:"字头咬不准",bad:headBad,
+    detail:`检测 ${headCount} 个字头，其中 ${weakHead} 个起音偏软`,
+    fix:"加强声母「喷口」：发 b/p/d/t/g/k 时唇舌先蓄力再突然释放，字头短促有力。",segments:[]});
+  // 4) 平翘舌混淆 + 声母韵母缺失：依赖频谱的中高频分布近似判断
+  //    zh/ch/sh 能量偏 2.5–4kHz，z/c/s 偏 4–8kHz；缺失表现为相应频段能量过低
+  const sr=audioCtx?audioCtx.sampleRate:44100,nyq=sr/2,binHz=nyq/SPECTRUM_BINS;
+  const band=(a,b)=>{let s=0,n=0;for(let i=0;i<SPECTRUM_BINS;i++){const hz=i*binHz;if(hz>=a&&hz<b){s+=avgSpec[i];n++;}}return n?s/n:0;};
+  const mid=band(2500,4000),high=band(4000,8000),low=band(300,1500);
+  const totalE=mid+high+low||1;
+  const shengRatio=(mid+high)/totalE; // 声母/辅音能量占比
+  const yunRatio=low/totalE;          // 韵母/元音能量占比
+  const shengBad=shengRatio<0.16;     // 高频辅音缺失 → 平翘舌/字头不清
+  const yunBad=yunRatio<0.25||low<0.008; // 韵母缺失
+  issues.push({key:"平翘舌/声母缺失",bad:shengBad,
+    detail:`辅音频段能量占比 ${(shengRatio*100).toFixed(0)}%（偏低易混淆 z/c/s 与 zh/ch/sh）`,
+    fix:"对着镜子练「四是四，十是十，十四是十四」；舌尖抵上齿龈发平舌、卷起抵硬腭发翘舌，体会舌位差异。",segments:[]});
+  issues.push({key:"韵母缺失",bad:yunBad,
+    detail:`元音共振能量占比 ${(yunRatio*100).toFixed(0)}%`,
+    fix:"打开口腔，把字腹拉长到位；练「a—o—e—i—u—ü」单元音延长，保证每个字韵腹饱满。",segments:[]});
+  return {issues,breathSegments,metrics:{shortBreaks,abrupt,weakHead,headCount,shengRatio,yunRatio,pitchVar,dyn}};
+}
+
+/* ================= 分析与评判 ================= */
+function analyzeAndRender(dur){
+  const rmsArr=frames.map(f=>f.rms),pitches=frames.map(f=>f.pitch).filter(f=>f>65&&f<500);
+  const avgRms=mean(rmsArr),dyn=std(rmsArr)/(avgRms||1e-4);
+  const avgF0=pitches.length?mean(pitches):0,pitchVar=pitches.length>3?std(pitches)/(avgF0||1):0;
+  const range=pitches.length?Math.max(...pitches)-Math.min(...pitches):0;
+  const avgSpec=new Array(SPECTRUM_BINS).fill(0);
+  frames.forEach(f=>f.spec.forEach((v,i)=>avgSpec[i]+=v));
+  avgSpec.forEach((v,i)=>avgSpec[i]=v/frames.length);
+  const sr=audioCtx?audioCtx.sampleRate:44100,nyq=sr/2,binHz=nyq/SPECTRUM_BINS;
+  let total=0,hf=0,centroid=0;
+  avgSpec.forEach((v,i)=>{total+=v;if(i*binHz>1800)hf+=v;centroid+=v*i*binHz;});
+  const hfRatio=total?hf/total:0,centroidHz=total?centroid/total:0;
+  // 停顿
+  const thr=avgRms*.35;let pauses=0,gap=0,silent=0;
+  for(const v of rmsArr){if(v<thr){gap++;silent++;}else{if(gap>8)pauses++;gap=0;}}
+  if(gap>8)pauses++;
+  const pauseRatio=silent/rmsArr.length;
+  // 峰值频率
+  const voicedPeaks=frames.map(f=>f.peakHz).filter(h=>h>60);
+  const peakHz=voicedPeaks.length?mean(voicedPeaks):0;
+
+  const band=(v,lo,hi)=>{if(v>=lo&&v<=hi)return 100;const d=v<lo?lo-v:v-hi;return clamp(Math.round(100-d/(hi-lo)*90),5,100);};
+  const loud=clamp(dbOf(avgRms)+60,1,100);
+  const S={};
+  S["响度充足"]=band(loud,28,72);
+  S["气息稳定"]=band(dyn,0,0.42);
+  S["音高表现"]=Math.round(band(avgF0,100,300)*.55+band(pitchVar,.03,.30)*.45);
+  S["音色明亮"]=Math.round(band(hfRatio*100,8,32)*.6+band(centroidHz/100,6,30)*.4);
+  S["节奏流畅"]=Math.round(band(pauseRatio*100,5,28)*.6+band((1-dyn)*100,60,100)*.4);
+  const W=[.2,.2,.2,.2,.2];let totalScore=0;for(const k in S)totalScore+=S[k]*W[k];totalScore=Math.round(totalScore);
+
+  // 发音问题诊断
+  const diag=diagnoseIssues(frames,rmsArr,avgRms,dyn,pitchVar,pitches,avgF0,avgSpec);
+  // 检出的发音问题从总分中适度扣分（每个问题扣 4 分，最多扣 16 分）
+  const badCount=diag.issues.filter(x=>x.bad).length;
+  totalScore=Math.max(0,totalScore-badCount*4);
+
+  lastReport={dur,avgRms,avgF0,pitchVar,range,hfRatio,centroidHz,pauses,pauseRatio,peakHz,dyn,scores:S,total:totalScore,
+    issues:diag.issues,breathSegments:diag.breathSegments,diagMetrics:diag.metrics,frames:frames.slice()};
+  renderReport(lastReport);
+}
+
+const DIM_COLOR={"响度充足":"#6ea8ff","气息稳定":"#5fd0a5","音高表现":"#b48aff","音色明亮":"#f5c26b","节奏流畅":"#ff8a8a"};
+function gradeOf(t){return t>=85?{t:"优秀",c:"great"}:t>=72?{t:"良好",c:"good"}:t>=58?{t:"中等",c:"mid"}:{t:"待提升",c:"low"};}
+
+/* ===== 评判数据库：内置声学标准 + 历史录音统计 ===== */
+const ACOUSTIC_DB={
+  "朗读朗诵":{loud:[28,72],dyn:[8,42],pitch:[110,300],pvar:[6,30],hf:[10,35],pause:[8,28],
+    note:"朗诵强调抑扬顿挫与情感表达：响度适中、强弱层次分明、音调起伏自然、字音清亮、停顿落在语义处。"},
+  "演讲口才":{loud:[35,78],dyn:[12,48],pitch:[110,260],pvar:[8,35],hf:[12,40],pause:[6,22],
+    note:"公众表达要求全场清晰可闻：响度更高、语速偏快、停顿短促有力、音色明亮有穿透力。"},
+  "科学发声":{loud:[25,65],dyn:[6,30],pitch:[100,240],pvar:[4,22],hf:[8,28],pause:[10,30],
+    note:"嗓音保护视角：响度不过载、气息平稳、音调自然不夸张，避免长时间紧绷。"}
+};
+const DB_LABELS={loud:"响度水平",dyn:"强弱层次",pitch:"音高区间",pvar:"语调起伏",hf:"音色亮度",pause:"停顿节奏"};
+const DB_ADVICE={
+  loud:{low:"声音偏轻，后场可能听不清；练习腹式呼吸，让气息托住声音。",high:"音量偏大易疲劳且显压迫；尝试用共鸣而非蛮力增大音量。"},
+  dyn:{low:"强弱变化少，听起来平铺直叙；刻意设计重音与渐强渐弱。",high:"音量忽大忽小不够稳定；先稳住气息再追求层次。"},
+  pitch:{low:"平均音高偏低容易显沉闷；适当提高音调增加清晰度。",high:"音调偏高容易紧绷刺耳；放松喉部、降低发声位置。"},
+  pvar:{low:"语调偏平像念稿；在关键字上做扬抑，句尾注意升降。",high:"语调起伏过于夸张显得不自然；收敛约 20% 幅度更耐听。"},
+  hf:{low:"高频细节不足、音色偏闷；打开口腔，加强唇舌力度。",high:"高频过多可能刺耳；减少挤压声带，增加胸腔共鸣。"},
+  pause:{low:"停顿太少，听众来不及消化；在句号与语义转折处停 0.5 秒。",high:"停顿太多表达易断裂；把词组连成气团减少换气。"}
+};
+const dbUnit=name=>name==="音高区间"?" Hz":name==="响度水平"?"":" %";
+let currentScene="朗读朗诵";
+function judgeMetrics(R){
+  return {loud:clamp(dbOf(R.avgRms)+60,1,100),dyn:R.dyn*100,pitch:R.avgF0||0,
+          pvar:R.pitchVar*100,hf:R.hfRatio*100,pause:R.pauseRatio*100};
+}
+function judgeWithDB(R,scene){
+  const db=ACOUSTIC_DB[scene]||ACOUSTIC_DB["朗读朗诵"],m=judgeMetrics(R),pro=[],con=[];
+  for(const k in db){
+    if(k==="note"||!DB_LABELS[k])continue; // 跳过说明文本等非评判字段
+    const [lo,hi]=db[k],v=m[k];
+    if(typeof v!=="number"||!isFinite(v))continue;
+    if(v>=lo&&v<=hi)pro.push({name:DB_LABELS[k],v,lo,hi});
+    else{const dir=v<lo?"low":"high";con.push({name:DB_LABELS[k],v,lo,hi,dir,advice:DB_ADVICE[k][dir]});}
+  }
+  return {pro,con,note:db.note};
+}
+function renderIssues(R){
+  const el=$("issue-list");if(!el)return;
+  const list=(R.issues&&R.issues.length)?R.issues:[];
+  if(!list.length){el.innerHTML=`<div class="issue-card ok"><b>暂无诊断数据</b></div>`;return;}
+  const bad=list.filter(x=>x.bad).length;
+  el.innerHTML=`<div class="tip" style="margin-bottom:8px">${bad?`检出 <b style="color:#ff7676">${bad}</b> 项发音问题，已在波形图对应位置标红`:`✅ 本次未检出明显发音问题，继续保持`}</div>`+
+    list.map(x=>`<div class="issue-card ${x.bad?"alert":"ok"}">
+      <b><span>${x.bad?"🔴":"✅"} ${x.key}</span><span class="issue-badge">${x.bad?"检出问题":"正常"}</span></b>
+      <p>${x.detail}</p>${x.bad?`<p class="fix">→ ${x.fix}</p>`:""}</div>`).join("");
+}
+function setScene(s){currentScene=s;if(lastReport)renderDB(lastReport);}
+function renderDB(R){
+  $("scene-tabs").innerHTML=Object.keys(ACOUSTIC_DB).map(s=>
+    `<button class="${s===currentScene?"on":""}" onclick="setScene('${s}')">${s}</button>`).join("");
+  const j=judgeWithDB(R,currentScene);
+  const fmtItem=p=>`${p.name}：${p.v.toFixed(1)}${dbUnit(p.name)}（标准 ${p.lo}–${p.hi}${dbUnit(p.name)}）`;
+  $("db-result").innerHTML=
+    `<div class="db-note" style="margin-bottom:10px">${j.note}</div>`+
+    (j.pro.length?`<div class="pc pro"><b>✅ 符合标准的优点 · ${j.pro.length} 项</b>${j.pro.map(fmtItem).join("<br>")}</div>`:"")+
+    (j.con.length?`<div class="pc con"><b>⚠️ 待改进的缺点 · ${j.con.length} 项</b>${j.con.map(c=>
+      `${fmtItem(c)} · ${c.dir==="low"?"偏低":"偏高"}<br><span style="color:var(--sub)">→ ${c.advice}</span>`).join("<br>")}</div>`
+      :`<div class="pc pro"><b>全部指标均符合标准，保持住！</b></div>`);
+  loadHistoryCompare(R);
+}
+async function loadHistoryCompare(R){
+  const list=await dbAll("sessions");
+  if(list.length<2){$("db-history").innerHTML=`<div class="db-note">历史数据库暂无足够记录，多保存几次录音后即可看到纵向进步对比。</div>`;return;}
+  const scores=list.map(x=>x.score),avg=mean(scores),best=Math.max(...scores);
+  const rank=scores.filter(s=>s>R.total).length+1,trend=R.total-avg;
+  $("db-history").innerHTML=`<div class="pc pro" style="margin-top:4px"><b>📊 我的历史数据库对比</b>
+    已存 ${list.length} 条 · 平均 ${avg.toFixed(1)} 分 · 最高 ${best} 分<br>
+    本次 ${R.total} 分，${trend>=0?"高于":"低于"}历史平均 ${Math.abs(trend).toFixed(1)} 分，在 ${list.length} 条记录中排第 ${rank}。</div>`;
+}
+function renderDBStandard(){
+  $("db-standard").innerHTML=Object.entries(ACOUSTIC_DB).map(([s,db])=>
+    `<div style="margin-bottom:10px"><b style="color:var(--gold2)">${s}</b><br>${db.note}<br>
+    <span style="color:rgba(255,255,255,.45)">响度 ${db.loud[0]}–${db.loud[1]} · 强弱 ${db.dyn[0]}–${db.dyn[1]}% · 音高 ${db.pitch[0]}–${db.pitch[1]}Hz · 语调起伏 ${db.pvar[0]}–${db.pvar[1]}% · 高频 ${db.hf[0]}–${db.hf[1]}% · 停顿 ${db.pause[0]}–${db.pause[1]}%</span></div>`).join("");
+}
+
+function renderReport(R){
+  const g=gradeOf(R.total);
+  $("r-score").textContent=R.total;  // 直接显示最终分数，不再等待动画
+  $("r-grade").textContent=g.t;$("r-grade").className="grade "+g.c;
+
+  $("r-kv").innerHTML=[
+    ["时长",fmt(R.dur)],["平均响度",dbOf(R.avgRms).toFixed(1)+" dB"],
+    ["平均基频",R.avgF0?Math.round(R.avgF0)+" Hz":"—"],["音高跨度",Math.round(R.range)+" Hz"],
+    ["谱质心",Math.round(R.centroidHz)+" Hz"],["高频能量占比",(R.hfRatio*100).toFixed(1)+"%"],
+    ["停顿次数",R.pauses+" 次"],["动态波动",(R.dyn*100).toFixed(0)+"%"]
+  ].map(d=>`<div><span>${d[0]}</span><b>${d[1]}</b></div>`).join("");
+
+  const lv=s=>s>=80?"表现突出":s>=65?"状态不错":s>=50?"尚有空间":"需要加强";
+  const notes={
+    "响度充足":`平均响度 ${dbOf(R.avgRms).toFixed(1)} dB，${R.avgRms<0.02?"整体偏轻，注意把声音送出去":"响度适中，听起来不吃力"}。`,
+    "气息稳定":`响度波动 ${(R.dyn*100).toFixed(0)}%，${R.dyn>0.5?"忽强忽弱，建议用腹式呼吸托住气息再发声":"强弱控制较为平稳"}。`,
+    "音高表现":`平均基频 ${R.avgF0?Math.round(R.avgF0)+" Hz":"未检出"}，跨度 ${Math.round(R.range)} Hz；${R.pitchVar<0.05?"语调偏平，可增加句尾扬抑":"音调有起伏，声音富有弹性"}。`,
+    "音色明亮":`谱质心 ${Math.round(R.centroidHz)} Hz，高频占比 ${(R.hfRatio*100).toFixed(1)}%；${R.hfRatio<0.08?"音色偏闷，注意打开口腔、加强唇舌力度":"高频细节充足，音色较清亮"}。`,
+    "节奏流畅":`检测到 ${R.pauses} 次明显停顿，停顿占比 ${(R.pauseRatio*100).toFixed(0)}%；${R.pauses>6?"停顿偏多，练习把词组连成气团":"段落衔接较为连贯"}。`
+  };
+  $("r-dims").innerHTML=Object.keys(R.scores).map(k=>`<div class="dim">
+    <div class="dh"><b>${k}</b><b style="color:${DIM_COLOR[k]}">${R.scores[k]} · ${lv(R.scores[k])}</b></div>
+    <div class="bar"><i style="background:${DIM_COLOR[k]}" data-w="${R.scores[k]}"></i></div><p>${notes[k]}</p></div>`).join("");
+  document.querySelectorAll("#r-dims .bar i").forEach(e=>e.style.width=e.dataset.w+"%");
+
+  drawAllCharts(R);
+  renderIssues(R);
+  renderDB(R);
+  $("result").classList.remove("hidden");
+  $("result").scrollIntoView({behavior:"instant"});
+}
+
+/* ================= 五张图谱绘制 ================= */
+function gridBase(ctx,W,H,title){
+  ctx.clearRect(0,0,W,H);ctx.fillStyle="#0a0d18";ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle="rgba(255,255,255,.07)";ctx.lineWidth=1;
+  for(let i=1;i<5;i++){ctx.beginPath();ctx.moveTo(0,H*i/5);ctx.lineTo(W,H*i/5);ctx.stroke();}
+  for(let i=1;i<8;i++){ctx.beginPath();ctx.moveTo(W*i/8,0);ctx.lineTo(W*i/8,H);ctx.stroke();}
+  if(title){ctx.fillStyle="rgba(255,255,255,.35)";ctx.font="16px sans-serif";ctx.fillText(title,12,22);}
+}
+function drawAllCharts(R,override){
+  const el=id=>(override&&override[id])||$(id);
+  const fs=R.frames,W=1000,H=280;
+  // ① 波形（响度包络镜像）
+  let ctx=el("c-wave").getContext("2d");gridBase(ctx,W,H,"Amplitude / Time  🔴=气息不连贯区段");
+  // 气息断裂区段标红背景
+  if(R.breathSegments&&R.breathSegments.length){
+    ctx.fillStyle="rgba(255,70,70,.22)";
+    R.breathSegments.forEach(seg=>{
+      const x1=seg.s/Math.max(1,fs.length-1)*W,x2=seg.e/Math.max(1,fs.length-1)*W;
+      ctx.fillRect(x1,0,Math.max(2,x2-x1),H);
+    });
+  }
+  ctx.beginPath();ctx.lineWidth=2.5;ctx.strokeStyle="#f5c26b";
+  const mx=Math.max(...fs.map(f=>f.rms))||1;
+  fs.forEach((f,i)=>{const x=i/(fs.length-1)*W,y=H/2-f.rms/mx*H*.42;i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.stroke();
+  ctx.beginPath();ctx.lineWidth=1.5;ctx.strokeStyle="rgba(245,194,107,.45)";
+  fs.forEach((f,i)=>{const x=i/(fs.length-1)*W,y=H/2+f.rms/mx*H*.42;i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.stroke();
+
+  // ② 平均频谱
+  ctx=el("c-spec").getContext("2d");gridBase(ctx,W,H,"Spectrum (frequency × energy)");
+  const avg=new Array(SPECTRUM_BINS).fill(0);fs.forEach(f=>f.spec.forEach((v,i)=>avg[i]+=v));avg.forEach((v,i)=>avg[i]=v/fs.length);
+  const g=ctx.createLinearGradient(0,0,W,0);g.addColorStop(0,"#6ea8ff");g.addColorStop(.6,"#b48aff");g.addColorStop(1,"#f5c26b");
+  ctx.beginPath();ctx.lineWidth=3;ctx.strokeStyle=g;
+  avg.forEach((v,i)=>{const x=i/(SPECTRUM_BINS-1)*W,y=H-v*H*.92;i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.stroke();
+  ctx.lineTo(W,H);ctx.lineTo(0,H);ctx.closePath();ctx.fillStyle="rgba(180,138,255,.12)";ctx.fill();
+  ctx.fillStyle="rgba(255,255,255,.4)";ctx.font="14px sans-serif";
+  [0,500,1000,2000,4000,8000,16000].forEach(hz=>{let bin=hz/(audioCtx?audioCtx.sampleRate/2:22050)*SPECTRUM_BINS;if(bin<SPECTRUM_BINS)ctx.fillText(hz>=1000?(hz/1000)+"k":hz,bin/(SPECTRUM_BINS-1)*W-8,H-8);});
+
+  // ③ 音高轨迹
+  ctx=el("c-pitch").getContext("2d");gridBase(ctx,W,H,"Pitch track (Hz)");
+  ctx.beginPath();ctx.lineWidth=3;ctx.strokeStyle="#5fd0a5";
+  let started=false;
+  fs.forEach((f,i)=>{if(f.pitch>65&&f.pitch<500){const x=i/(fs.length-1)*W,y=H-clamp((f.pitch-70)/330,0,1)*H*.9;started?ctx.lineTo(x,y):ctx.moveTo(x,y);started=true;}else started=false;});
+  ctx.stroke();
+  ctx.fillStyle="rgba(255,255,255,.4)";ctx.font="14px sans-serif";ctx.fillText("400Hz",8,30);ctx.fillText("70Hz",8,H-12);
+
+  // ④ 响度包络
+  ctx=el("c-loud").getContext("2d");gridBase(ctx,W,H,"Loudness envelope (dB)");
+  ctx.beginPath();ctx.lineWidth=3;ctx.strokeStyle="#ff8a8a";
+  fs.forEach((f,i)=>{const db=clamp(dbOf(f.rms),-70,0),x=i/(fs.length-1)*W,y=H-(db+70)/70*H*.9;i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.stroke();
+  ctx.fillStyle="rgba(255,255,255,.4)";ctx.font="14px sans-serif";ctx.fillText("0dB",8,30);ctx.fillText("-70dB",8,H-12);
+
+  // ⑤ 声谱热力图
+  const cv=el("c-heat"),HW=cv.width,HH=cv.height;
+  ctx=cv.getContext("2d");ctx.clearRect(0,0,HW,HH);ctx.fillStyle="#0a0d18";ctx.fillRect(0,0,HW,HH);
+  // 预计算 256 色查找表 + 32 位整像素写入，避免每像素做浮点运算
+  if(!window._heatLUT){
+    const lut=new Uint32Array(256);
+    for(let i=0;i<256;i++){
+      const v=i/255;
+      const r=Math.round(255*clamp(v*2.2,0,1));
+      const g=Math.round(255*clamp(v*1.5-.35,0,1));
+      const b=Math.round(255*clamp(1-Math.abs(v-.45)*1.6,0,1)*(.5+v));
+      lut[i]=(255<<24)|(b<<16)|(g<<8)|r; // 小端序 ABGR
+    }
+    window._heatLUT=lut;
+  }
+  const lut=window._heatLUT;
+  const img=ctx.createImageData(HW,HH),d32=new Uint32Array(img.data.buffer);
+  const binOf=new Int16Array(HH);
+  for(let y=0;y<HH;y++)binOf[y]=Math.min(SPECTRUM_BINS-1,Math.floor((1-y/HH)*SPECTRUM_BINS));
+  const EMPTY=new Array(SPECTRUM_BINS).fill(0);
+  for(let x=0;x<HW;x++){
+    const fi=(x/HW*fs.length)|0,spec=fs[fi]?fs[fi].spec:EMPTY;
+    for(let y=0;y<HH;y++)d32[y*HW+x]=lut[((spec[binOf[y]]||0)*255)|0];
+  }
+  ctx.putImageData(img,0,0);
+  ctx.fillStyle="rgba(255,255,255,.5)";ctx.font="16px sans-serif";ctx.fillText("Frequency ↑    Time →",12,24);
+}
+
+/* ================= 保存 / 导出 ================= */
+function makeThumb(){
+  const c=document.createElement("canvas");c.width=600;c.height=210;
+  const x=c.getContext("2d");
+  x.fillStyle="#0a0d18";x.fillRect(0,0,600,210);
+  ["c-wave","c-spec","c-heat"].forEach((id,i)=>{try{x.drawImage($(id),i*200,0,200,210);}catch(e){}});
+  return c.toDataURL("image/jpeg",.7);
+}
+async function saveSession(){
+  if(!lastReport){toast("请先录制一段声音再保存");return;}
+  if(!await waitForRecordingFinalization())return;
+  const id="s"+Date.now();
+  const blob=buildRecordingBlob();
+  if(blob&&!(await validateRecordingBlob(blob))){toast("录音文件头异常，已阻止保存；请重新录制");return;}
+  // 对 report 瘦身：frames 中每帧的频谱保留 1 位小数，减少存储体积避免配额超限
+  const slim={...lastReport,frames:lastReport.frames.map(f=>({
+    t:+f.t.toFixed(2),rms:+f.rms.toFixed(4),pitch:Math.round(f.pitch),
+    peakHz:Math.round(f.peakHz),spec:f.spec.map(v=>+v.toFixed(3))
+  }))};
+  const record={id,date:new Date().toLocaleString("zh-CN"),dur:lastReport.dur,score:lastReport.total,
+    scene:currentScene,thumb:makeThumb(),audio:blob,report:slim};
+  try{
+    await dbPut("sessions",record);
+    toast("✅ 已保存到声音库");
+    loadLibrary();
+    tab("library"); // 自动切到声音库，让用户立刻看到保存结果
+  }catch(err){
+    console.error("保存失败：",err);
+    // 兜底：去掉音频再存一次（音频 Blob 过大是常见失败原因）
+    try{
+      await dbPut("sessions",{...record,audio:null});
+      toast("录音与图谱已保存（音频过大未存储，分析数据完整）");
+      loadLibrary();tab("library");
+    }catch(err2){
+      console.error("二次保存失败：",err2);
+      toast("❌ 保存失败："+(err2&&err2.message||"存储不可用")+"。请检查浏览器隐私模式/存储设置后重试");
+    }
+  }
+}
+async function downloadAudio(){
+  if(!await waitForRecordingFinalization())return;
+  const blob=buildRecordingBlob();
+  if(!blob){toast("没有可下载的录音");return;}
+  if(!(await validateRecordingBlob(blob))){toast("录音文件头异常，已阻止下载；请重新录制");return;}
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);
+  a.download="声音录音_"+new Date().toISOString().slice(0,10)+"."+audioExtension(blob.type);a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+}
+function exportCharts(){
+  const ids=["c-wave","c-spec","c-pitch","c-loud","c-heat"];
+  const c=document.createElement("canvas");c.width=1000;c.height=ids.length*310+50;
+  const x=c.getContext("2d");x.fillStyle="#0b0e1a";x.fillRect(0,0,c.width,c.height);
+  x.fillStyle="#ffdf9e";x.font="24px sans-serif";x.fillText("声音图谱 · "+new Date().toLocaleString("zh-CN"),20,34);
+  ids.forEach((id,i)=>{try{x.drawImage($(id),0,50+i*310,1000,280);}catch(e){}
+    x.fillStyle="rgba(255,255,255,.6)";x.font="15px sans-serif";x.fillText(["① 振幅波形","② 频谱曲线","③ 音高轨迹","④ 响度包络","⑤ 声谱热力图"][i],14,70+i*310);});
+  const url=c.toDataURL("image/png");
+  const a=document.createElement("a");a.href=url;a.download="声音图谱_"+Date.now()+".png";a.click();
+  // 同时加入图片库
+  dbPut("images",{id:"img"+Date.now(),name:"图谱导出_"+new Date().toLocaleString("zh-CN"),data:url.split(",")[1],type:"png",kind:"chart"});
+  toast("图谱已导出为 PNG 图片 ✓");loadGallery();
+}
+
+/* ================= 声音库 ================= */
+async function loadLibrary(){
+  const list=await dbAll("sessions");
+  list.sort((a,b)=>b.id.localeCompare(a.id));
+  $("lib-count").textContent="（"+list.length+" 条）";
+  $("lib-list").innerHTML=list.length?list.map(s=>`<div class="item" onclick="openSession('${s.id}')">
+    <div class="ih"><b>🎵 录音 · ${s.date}</b><span>${fmt(s.dur)} · ${s.score}分</span></div>
+    <div style="font-size:11px;color:var(--sub);margin-top:4px">${s.scene||"朗读朗诵"} · ${s.report.pauses} 次停顿 · 点击回听并查看数据库评判</div>
+    <img src="${s.thumb}" alt="图谱缩略图"></div>`).join(""):`<div class="empty">还没有保存的录音<br>去「录制分析」页录一段并保存吧</div>`;
+  renderDBStandard();loadGallery();
+}
+async function openSession(id){
+  const list=await dbAll("sessions");const s=list.find(x=>x.id===id);if(!s)return;
+  $("modal-title").textContent="录音详情 · "+s.date;
+  let audioHtml="";
+  if(s.audio){
+    const url=URL.createObjectURL(s.audio);
+    audioHtml=`<audio id="pb-audio" controls src="${url}" style="width:100%;margin:8px 0"></audio>
+      <div class="chart-title" style="margin-top:10px"><span>📊 实时声波谱线（随播放同步）</span><b>金色波形 · 紫色频谱</b></div>
+      <canvas id="pb-scope" width="1200" height="320" style="margin-bottom:8px"></canvas>
+      <div class="gain-box"><span>🔊 回放音量放大</span>
+        <input type="range" id="gainSlider" min="1" max="5" step="0.1" value="2.5" oninput="setGain(this.value)">
+        <b id="gainLabel">2.5×</b></div>
+      <div class="tip" style="margin-bottom:8px">播放时上方谱线随声音实时变化；绿色进度条显示播放位置。音量通过增益放大（1×～5×），若破音请调低滑块。</div>`;
+  }
+  const j=judgeWithDB(s.report,s.scene||"朗读朗诵");
+  const iss=(s.report.issues&&s.report.issues.length)?s.report.issues:[];
+  const badIss=iss.filter(x=>x.bad);
+  const issueHtml=iss.length?`<div class="${badIss.length?"pc con":"pc pro"}" style="margin:10px 0">
+      <b>${badIss.length?"🔴 检出 "+badIss.length+" 项发音问题":"✅ 发音诊断正常"}</b>
+      ${badIss.length?badIss.map(x=>`${x.key}（${x.detail}）<br><span style="color:var(--sub)">→ ${x.fix}</span>`).join("<br>"):"未检出平翘舌/气息/字头/韵母问题"}
+    </div>`:"";
+  const judgeHtml=`${issueHtml}<div class="pc pro" style="margin:10px 0"><b>✅ 数据库评判 · 优点</b>
+      ${j.pro.length?j.pro.map(p=>p.name+" "+p.v.toFixed(1)+dbUnit(p.name)).join(" / "):"暂无达标项"}</div>
+    <div class="pc con"><b>⚠️ 数据库评判 · 缺点与改进</b>
+      ${j.con.length?j.con.map(c=>`${c.name}${c.dir==="low"?"偏低":"偏高"} · ${c.advice}`).join("<br>"):"全部指标符合标准"}</div>`;
+  $("modal-body").innerHTML=`${audioHtml}
+    <img src="${s.thumb}" style="width:100%;border-radius:12px" alt="声音图谱">
+    <div class="kv" style="margin-top:12px">
+      <div><span>综合得分</span><b>${s.score}/100</b></div><div><span>时长</span><b>${fmt(s.dur)}</b></div>
+    </div>
+    <div style="font-size:12px;color:var(--sub);line-height:1.8;margin:12px 0">
+      ${s.scene||"朗读朗诵"} · 平均响度 ${dbOf(s.report.avgRms).toFixed(1)} dB · 平均基频 ${s.report.avgF0?Math.round(s.report.avgF0)+" Hz":"—"} · 停顿 ${s.report.pauses} 次<br>
+      分项：${Object.keys(s.report.scores).map(k=>k+" "+s.report.scores[k]).join(" / ")}
+    </div>
+    ${judgeHtml}
+    <div class="btn-row"><button class="btn ghost" onclick="openFullChart('${id}')">📈 查看完整图谱与解读</button>
+    <button class="btn danger" onclick="delSession('${id}')">🗑️ 删除</button></div>`;
+  $("modal").classList.remove("hidden");
+  // 初始化回放增益（默认放大 2.5 倍）
+  if(s.audio&&$("pb-audio")){
+    $("pb-audio").addEventListener("play",()=>{if(playbackCtx&&playbackCtx.state==="suspended")playbackCtx.resume();},{once:true});
+    setupPlaybackBoost($("pb-audio"));
+  }
+}
+async function openFullChart(id){
+  stopPlaybackScope(); // 切换到完整图谱时停止详情页的谱线动画
+  const list=await dbAll("sessions");const s=list.find(x=>x.id===id);if(!s)return;
+  // 从保存的 report.frames 重绘到弹窗
+  const R=s.report;
+  const peakDb=dbOf(Math.max(...R.frames.map(f=>f.rms))).toFixed(1);
+  const notes=[
+    `波形峰值约 ${peakDb} dB，响度波动 ${(R.dyn*100).toFixed(0)}%。${R.dyn>0.5?"包络起伏偏大，气息稳定性可加强。":"包络起伏适中，声音输送较稳。"}`,
+    `谱质心 ${Math.round(R.centroidHz)} Hz，高频占比 ${(R.hfRatio*100).toFixed(1)}%。曲线越往右延伸，高频细节越丰富、字音越清亮。`,
+    `平均基频 ${R.avgF0?Math.round(R.avgF0)+" Hz":"未检出"}，音高跨度 ${Math.round(R.range)} Hz。轨迹越曲折语调越丰富，接近直线则偏平。`,
+    `响度曲线记录全程 dB 变化；长时间低于 -45 dB 的区段通常是停顿或气息断开，本次检测到 ${R.pauses} 次。`,
+    `热力图横轴为时间、纵轴为频率、亮度为能量。亮带集中于低中频说明声音浑厚，向高频延伸说明咬字清晰、泛音丰富。`
+  ];
+  $("modal-body").innerHTML=`<div class="chart-grid">
+    ${["c-wave","c-spec","c-pitch","c-loud","c-heat"].map((cid,i)=>
+      `<div><canvas id="m-${cid}" width="1000" height="${cid==="c-heat"?360:280}"></canvas><div class="chart-note">${["① 振幅波形图","② 平均频谱曲线","③ 音高轨迹曲线","④ 响度包络曲线","⑤ 声谱热力图"][i]}：${notes[i]}</div></div>`).join("")}
+  </div><div class="btn-row"><button class="btn ghost" onclick="openSession('${id}')">返回详情</button></div>`;
+  // 将图谱绘制到弹窗内的画布
+  const ids=["c-wave","c-spec","c-pitch","c-loud","c-heat"];
+  const map={};ids.forEach(cid=>{map[cid]=$("m-"+cid);});
+  drawAllCharts(R,map);
+}
+async function delSession(id){if(!confirm("确定删除这条录音及其图谱吗？"))return;await dbDel("sessions",id);closeModal();loadLibrary();toast("已删除");}
+
+/* ===== 回放音量放大（Web Audio 增益，可突破 100% 上限） ===== */
+function setupPlaybackBoost(audioEl){
+  try{
+    if(!playbackCtx)playbackCtx=new (window.AudioContext||window.webkitAudioContext)();
+    if(playbackCtx.state==="suspended")playbackCtx.resume();
+    // MediaElementSource 同一元素只能创建一次，先断开旧连接
+    if(playbackSrc){try{playbackSrc.disconnect();}catch(e){}}
+    playbackSrc=playbackCtx.createMediaElementSource(audioEl);
+    playbackGain=playbackCtx.createGain();
+    playbackGain.gain.value=parseFloat(($("gainSlider")||{}).value||2.5); // 默认放大 2.5 倍
+    // 分析节点：挂在增益之后，实时分析播放中的声音
+    playbackAnalyser=playbackCtx.createAnalyser();
+    playbackAnalyser.fftSize=2048;
+    playbackAnalyser.smoothingTimeConstant=.75;
+    playbackTimeBuf=new Uint8Array(playbackAnalyser.fftSize);
+    playbackFreqBuf=new Uint8Array(playbackAnalyser.frequencyBinCount);
+    playbackSrc.connect(playbackGain);
+    playbackGain.connect(playbackAnalyser);
+    playbackAnalyser.connect(playbackCtx.destination);
+    playbackEl=audioEl;
+    audioEl.volume=1; // 原生音量设为满，由增益节点统一放大
+    // 播放/暂停事件驱动实时谱线
+    audioEl.addEventListener("play",startPlaybackScope);
+    audioEl.addEventListener("pause",stopPlaybackScope);
+    audioEl.addEventListener("ended",stopPlaybackScope);
+    audioEl.addEventListener("seeked",()=>{drawIdleScope();});
+    drawIdleScope(); // 初始静态底纹
+  }catch(e){console.warn("回放增益/谱线初始化失败，使用原生播放：",e);playbackGain=null;playbackAnalyser=null;}
+}
+/* ===== 回放实时谱线绘制 ===== */
+function drawIdleScope(){
+  const cv=$("pb-scope");if(!cv)return;
+  const ctx=cv.getContext("2d"),W=cv.width,H=cv.height;
+  ctx.clearRect(0,0,W,H);ctx.fillStyle="rgba(0,0,0,.3)";ctx.fillRect(0,0,W,H);
+  ctx.strokeStyle="rgba(255,255,255,.08)";ctx.lineWidth=1;
+  for(let g=1;g<5;g++){ctx.beginPath();ctx.moveTo(0,H*g/5);ctx.lineTo(W,H*g/5);ctx.stroke();}
+  ctx.fillStyle="rgba(255,255,255,.35)";ctx.font="20px sans-serif";ctx.textAlign="center";
+  ctx.fillText("▶ 点击播放，声波谱线将随声音实时同步变化",W/2,H/2);
+}
+function startPlaybackScope(){
+  if(playbackCtx&&playbackCtx.state==="suspended")playbackCtx.resume();
+  stopPlaybackScope();
+  const cv=$("pb-scope");
+  if(!cv||!playbackAnalyser)return;
+  const ctx=cv.getContext("2d"),W=cv.width,H=cv.height;
+  const loop=()=>{
+    if(!playbackEl||playbackEl.paused||playbackEl.ended){stopPlaybackScope();drawIdleScope();return;}
+    playbackAnalyser.getByteTimeDomainData(playbackTimeBuf);
+    playbackAnalyser.getByteFrequencyData(playbackFreqBuf);
+    ctx.clearRect(0,0,W,H);ctx.fillStyle="rgba(0,0,0,.3)";ctx.fillRect(0,0,W,H);
+    ctx.strokeStyle="rgba(255,255,255,.07)";ctx.lineWidth=1;
+    for(let g=1;g<5;g++){ctx.beginPath();ctx.moveTo(0,H*g/5);ctx.lineTo(W,H*g/5);ctx.stroke();}
+    // 金色波形
+    ctx.beginPath();ctx.lineWidth=2.5;ctx.strokeStyle="#f5c26b";
+    for(let i=0;i<playbackTimeBuf.length;i+=2){
+      const x=i/playbackTimeBuf.length*W,y=H/2-(playbackTimeBuf[i]-128)/128*H*.42;
+      i?ctx.lineTo(x,y):ctx.moveTo(x,y);
+    }
+    ctx.stroke();
+    // 紫色频谱（下半区）
+    ctx.beginPath();ctx.lineWidth=2;ctx.strokeStyle="rgba(180,138,255,.9)";
+    const N=110;
+    for(let i=0;i<N;i++){
+      const idx=Math.floor(Math.pow(i/N,1.6)*playbackFreqBuf.length*.65);
+      const x=i/N*W,y=H-playbackFreqBuf[idx]/255*H*.46;
+      i?ctx.lineTo(x,y):ctx.moveTo(x,y);
+    }
+    ctx.stroke();
+    // 绿色播放进度条
+    if(playbackEl.duration){
+      const p=playbackEl.currentTime/playbackEl.duration;
+      ctx.fillStyle="rgba(95,208,165,.9)";ctx.fillRect(0,0,W*p,4);
+      ctx.fillStyle="rgba(95,208,165,.9)";ctx.font="18px sans-serif";ctx.textAlign="right";
+      ctx.fillText(fmt(playbackEl.currentTime)+" / "+fmt(playbackEl.duration),W-12,26);
+    }
+    playbackRaf=requestAnimationFrame(loop);
+  };
+  playbackRaf=requestAnimationFrame(loop);
+}
+function stopPlaybackScope(){if(playbackRaf){cancelAnimationFrame(playbackRaf);playbackRaf=null;}}
+function setGain(v){
+  const val=parseFloat(v)||1;
+  if(playbackGain){
+    const now=(playbackCtx&&typeof playbackCtx.currentTime==="number")?playbackCtx.currentTime:0;
+    playbackGain.gain.setTargetAtTime(val,now,0.01); // 平滑过渡，避免爆音
+  }
+  const label=$("gainLabel");if(label)label.textContent=val.toFixed(1)+"×";
+}
+function closeModal(){
+  const pb=$("pb-audio");if(pb){try{pb.pause();}catch(e){}}
+  stopPlaybackScope();
+  if(playbackSrc){try{playbackSrc.disconnect();}catch(e){}playbackSrc=null;}
+  playbackGain=null;playbackEl=null;playbackAnalyser=null;
+  $("modal").classList.add("hidden");
+}
+
+/* ================= 图片分析 ================= */
+let currentImageData=null;
+function onImage(e){
+  const f=e.target.files[0];if(!f)return;
+  const img=new Image();img.onload=()=>analyzeImage(img,f.name);img.src=URL.createObjectURL(f);
+  e.target.value="";
+}
+function analyzeImage(img,name){
+  const cv=$("viewCanvas"),ctx=cv.getContext("2d");
+  const scale=Math.min(1,1000/img.width,700/img.height);
+  const w=Math.round(img.width*scale),h=Math.round(img.height*scale);
+  cv.width=w;cv.height=h;ctx.drawImage(img,0,0,w,h);
+  const d=ctx.getImageData(0,0,w,h).data;
+  // 亮度/对比度/饱和度
+  let lumSum=0,lumSq=0,satSum=0;const buckets=new Array(12).fill(0);
+  for(let i=0;i<d.length;i+=4){
+    const r=d[i],g=d[i+1],b=d[i+2];
+    const lum=.299*r+.587*g+.114*b;lumSum+=lum;lumSq+=lum*lum;
+    satSum+=(Math.max(r,g,b)-Math.min(r,g,b));
+    // 按亮度与主色通道做 12 级色彩分布统计
+    const hb=(Math.floor(lum/64)+ (r>g?0:6) + (g>b?0:3))%12;buckets[clamp(hb,0,11)]++;
+  }
+  const n=d.length/4,avgL=lumSum/n,contrast=Math.sqrt(Math.max(0,lumSq/n-avgL*avgL)),avgSat=satSum/n;
+  currentImageData={name,data:cv.toDataURL("image/jpeg",.7),width:img.width,height:img.height,avgL,contrast,avgSat,dataPixels:{d,w,h}};
+  // 分析条目
+  const ratio=(img.width/img.height).toFixed(2);
+  const brightDesc=avgL<60?"偏暗（夜景/深色背景）":avgL<120?"中等偏暗":avgL<190?"明亮":"高亮（过曝风险）";
+  const contraDesc=contrast<25?"低（画面平淡）":contrast<60?"适中":"强烈（层次分明）";
+  const satDesc=avgSat<25?"低饱和（接近灰度）":avgSat<60?"适中":"高饱和（色彩浓烈）";
+  $("img-lines").innerHTML=[
+    ["图片名称",name],["尺寸",img.width+" × "+img.height+" px"],
+    ["宽高比",ratio+(img.width>=img.height?"（横图）":"（竖图）")],
+    ["平均亮度",avgL.toFixed(1)+" / 255 · "+brightDesc],
+    ["对比度（亮度标准差）",contrast.toFixed(1)+" · "+contraDesc],
+    ["平均饱和度",avgSat.toFixed(1)+" · "+satDesc]
+  ].map(x=>`<div class="anal-line"><span>${x[0]}</span><b>${x[1]}</b></div>`).join("");
+  // 色带
+  const cols=["#e74c3c","#e67e22","#f1c40f","#2ecc71","#1abc9c","#3498db","#9b59b6","#e84393","#c0392b","#d35400","#27ae60","#8e44ad"];
+  const mx=Math.max(...buckets);
+  $("palette").innerHTML=buckets.map((v,i)=>`<i style="background:${cols[i]};flex:${.35+v/mx*.65}" title="${(v/n*100).toFixed(1)}%"></i>`).join("");
+
+  analyzeCurve(d,w,h);
+  $("img-result").classList.remove("hidden");
+  $("img-result").scrollIntoView({behavior:"instant"});
+}
+function analyzeCurve(d,w,h){
+  const cv=$("curveCanvas"),ctx=cv.getContext("2d");cv.width=1000;cv.height=420;
+  ctx.fillStyle="#0a0d18";ctx.fillRect(0,0,1000,420);
+  ctx.strokeStyle="rgba(255,255,255,.08)";
+  for(let i=1;i<4;i++){ctx.beginPath();ctx.moveTo(0,i*105);ctx.lineTo(1000,i*105);ctx.stroke();}
+  // 提取每列最亮像素的 y 作为主曲线
+  const curve=[];let cover=0;
+  for(let x=0;x<w;x++){
+    let best=-1,by=-1;
+    for(let y=0;y<h;y++){
+      const i=(y*w+x)*4, lum=.299*d[i]+.587*d[i+1]+.114*d[i+2];
+      if(lum>best){best=lum;by=y;}
+    }
+    curve.push({y:by,v:best});if(best>70)cover++;
+  }
+  let diffs=0,cnt=0,peaks=0,prev=0;
+  for(let i=1;i<curve.length;i++){
+    const dy=curve[i].y-curve[i-1].y;
+    diffs+=Math.abs(dy);cnt++;
+    if(i>1&&prev!==0&&Math.sign(dy)!==Math.sign(prev)&&Math.abs(prev)>0)peaks++;
+    prev=dy;
+  }
+  const smooth=diffs/(cnt||1),coverage=cover/w;
+  const rise=curve[Math.floor(w*.8)].y-curve[Math.floor(w*.2)].y;
+  ctx.beginPath();ctx.lineWidth=2.5;ctx.strokeStyle="#f5c26b";
+  curve.forEach((p,i)=>{const x=i/(w-1)*1000,y=clamp(p.y/h,0,1)*400+10;i?ctx.lineTo(x,y):ctx.moveTo(x,y);});ctx.stroke();
+  const desc=coverage>0.6?
+    `检测到一条覆盖约 ${(coverage*100).toFixed(0)}% 画面的主体亮色曲线；平均起伏 ${smooth.toFixed(1)} px/列，局部折返约 ${peaks} 处，整体走势${rise>30?"向下（数值递减）":rise<-30?"向上（数值递增）":"较为平稳"}。`:
+    `画面中没有贯穿始终的明亮曲线（亮像素覆盖仅 ${(coverage*100).toFixed(0)}%），可能是照片、文字或复杂纹理类图片。`;
+  $("curve-desc").textContent=desc+" 该分析基于亮度梯度近似提取，仅供辅助参考。";
+  currentImageData.curveInfo=desc;
+}
+async function saveImageAnalysis(){
+  if(!currentImageData)return;
+  const {name,data,width,height,avgL,contrast,avgSat,curveInfo}=currentImageData;
+  await dbPut("images",{id:"img"+Date.now(),name:name||"图片分析",data,type:"jpg",width,height,avgL,contrast,avgSat,curveInfo,kind:"upload"});
+  toast("图片及分析结果已保存 ✓");loadGallery();
+}
+async function loadGallery(){
+  const list=await dbAll("images");list.sort((a,b)=>b.id.localeCompare(a.id));
+  $("lib-images").innerHTML=list.filter(x=>x.kind==="chart").length?
+    list.filter(x=>x.kind==="chart").map(im=>`<div class="item" onclick="showImage('${im.id}')">
+      <div class="ih"><b>📈 ${im.name}</b><span>已保存</span></div><img src="data:image/${im.type};base64,${im.data}" alt="图谱"></div>`).join(""):
+    `<div class="empty">导出的图谱图片会显示在这里</div>`;
+  $("img-gallery").innerHTML=list.length?list.map(im=>`<div class="item" onclick="showImage('${im.id}')">
+    <div class="ih"><b>🖼️ ${im.name}</b><span>${im.width?im.width+"×"+im.height:"图谱"}</span></div>
+    <img src="data:image/${im.type};base64,${im.data}" alt="${im.name}"></div>`).join(""):
+    `<div class="empty">还没有保存的图片<br>上传一张图片或从录音页导出图谱吧</div>`;
+}
+async function showImage(id){
+  const list=await dbAll("images");const im=list.find(x=>x.id===id);if(!im)return;
+  $("modal-title").textContent=im.name;
+  let info="";
+  if(im.avgL!==undefined)info=`<div class="kv" style="margin:12px 0">
+    <div><span>平均亮度</span><b>${im.avgL.toFixed(1)}</b></div><div><span>对比度</span><b>${im.contrast.toFixed(1)}</b></div>
+    <div><span>饱和度</span><b>${im.avgSat.toFixed(1)}</b></div><div><span>尺寸</span><b>${im.width||"—"}×${im.height||"—"}</b></div></div>
+    <div class="tip" style="margin-bottom:10px">${im.curveInfo||""}</div>`;
+  $("modal-body").innerHTML=`<img src="data:image/${im.type};base64,${im.data}" alt="${im.name}">${info}
+    <div class="btn-row" style="margin-top:12px">
+      <button class="btn ghost" onclick="downloadImage('${id}')">⬇️ 下载</button>
+      <button class="btn danger" onclick="delImage('${id}')">🗑️ 删除</button></div>`;
+  $("modal").classList.remove("hidden");
+}
+async function downloadImage(id){
+  const list=await dbAll("images");const im=list.find(x=>x.id===id);if(!im)return;
+  const a=document.createElement("a");a.href="data:image/"+im.type+";base64,"+im.data;
+  a.download=im.name+"."+im.type;a.click();
+}
+async function delImage(id){if(!confirm("确定删除这张图片吗？"))return;await dbDel("images",id);closeModal();loadGallery();toast("已删除");}
+
+/* 初始化：画一个空示波器底纹 */
+(function(){const cv=$("scope"),ctx=cv.getContext("2d");ctx.fillStyle="rgba(0,0,0,.28)";ctx.fillRect(0,0,cv.width,cv.height);})();
+</script>
+</body>
+</html>
