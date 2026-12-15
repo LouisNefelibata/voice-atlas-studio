@@ -204,7 +204,8 @@ canvas{display:block;width:100%;border-radius:12px;background:rgba(0,0,0,.3);bor
       <div class="btn-row"><button class="btn" onclick="saveSession()">💾 保存到声音库</button>
       <button class="btn ghost" onclick="exportCharts()">⬇️ 导出图谱图片</button></div>
       <div class="btn-row"><button class="btn ghost" onclick="downloadAudio()">🎵 下载录音</button>
-      <button class="btn ghost" onclick="resetRec()">🔄 重新录制</button></div>
+      <button class="btn ghost" onclick="downloadTextReport()">📄 下载文字分析</button></div>
+      <div class="btn-row"><button class="btn ghost" onclick="resetRec()">🔄 重新录制</button></div>
       <div class="video-export-box">
         <label for="videoName">声波视频中的录音名称</label>
         <input id="videoName" class="video-name" maxlength="48" placeholder="例如：朗读练习 01">
@@ -834,6 +835,87 @@ async function downloadAudio(){
   const a=document.createElement("a");a.href=URL.createObjectURL(blob);
   a.download="声音录音_"+new Date().toISOString().slice(0,10)+"."+audioExtension(blob.type);a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),3000);
+}
+function reportSafeName(name){
+  return (name||"声音分析报告").replace(/[\\/:*?"<>|]+/g,"_").trim().slice(0,48)||"声音分析报告";
+}
+function reportTime(date=new Date()){
+  const pad=n=>String(n).padStart(2,"0");
+  return `${date.getFullYear()}-${pad(date.getMonth()+1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+}
+function buildTextReport(R,scene,name){
+  const grade=gradeOf(R.total).t,j=judgeWithDB(R,scene);
+  const lv=score=>score>=80?"表现突出":score>=65?"状态不错":score>=50?"尚有空间":"需要加强";
+  const notes={
+    "响度充足":`平均响度 ${dbOf(R.avgRms).toFixed(1)} dB，${R.avgRms<0.02?"整体偏轻，注意把声音送出去":"响度适中，听起来不吃力"}。`,
+    "气息稳定":`响度波动 ${(R.dyn*100).toFixed(0)}%，${R.dyn>0.5?"忽强忽弱，建议用腹式呼吸托住气息再发声":"强弱控制较为平稳"}。`,
+    "音高表现":`平均基频 ${R.avgF0?Math.round(R.avgF0)+" Hz":"未检出"}，跨度 ${Math.round(R.range)} Hz；${R.pitchVar<0.05?"语调偏平，可增加句尾扬抑":"音调有起伏，声音富有弹性"}。`,
+    "音色明亮":`谱质心 ${Math.round(R.centroidHz)} Hz，高频占比 ${(R.hfRatio*100).toFixed(1)}%；${R.hfRatio<0.08?"音色偏闷，注意打开口腔、加强唇舌力度":"高频细节充足，音色较清亮"}。`,
+    "节奏流畅":`检测到 ${R.pauses} 次明显停顿，停顿占比 ${(R.pauseRatio*100).toFixed(0)}%；${R.pauses>6?"停顿偏多，练习把词组连成气团":"段落衔接较为连贯"}。`
+  };
+  const lines=[
+    "声音图谱分析台 · 文字分析报告",
+    "================================",
+    `录音名称：${name}`,
+    `生成时间：${reportTime()}`,
+    `评判场景：${scene}`,
+    `综合得分：${R.total}/100（${grade}）`,
+    "",
+    "一、声学数据",
+    "--------------------------------",
+    `时长：${fmt(R.dur)}`,
+    `平均响度：${dbOf(R.avgRms).toFixed(1)} dB`,
+    `平均基频：${R.avgF0?Math.round(R.avgF0)+" Hz":"未检出"}`,
+    `音高跨度：${Math.round(R.range)} Hz`,
+    `谱质心：${Math.round(R.centroidHz)} Hz`,
+    `高频能量占比：${(R.hfRatio*100).toFixed(1)}%`,
+    `停顿次数：${R.pauses} 次`,
+    `停顿占比：${(R.pauseRatio*100).toFixed(1)}%`,
+    `动态波动：${(R.dyn*100).toFixed(0)}%`,
+    `平均峰值频率：${R.peakHz?Math.round(R.peakHz)+" Hz":"未检出"}`,
+    "",
+    "二、分项评判",
+    "--------------------------------"
+  ];
+  Object.keys(R.scores).forEach((key,index)=>{
+    lines.push(`${index+1}. ${key}：${R.scores[key]}/100（${lv(R.scores[key])}）`);
+    lines.push(`   ${notes[key]||""}`);
+  });
+  const issues=(R.issues||[]),badIssues=issues.filter(item=>item.bad);
+  lines.push("",`三、发音问题诊断（检出 ${badIssues.length} 项）`,"--------------------------------");
+  if(!issues.length)lines.push("暂无诊断数据。");
+  issues.forEach((item,index)=>{
+    lines.push(`${index+1}. ${item.key}：${item.bad?"检出问题":"正常"}`);
+    lines.push(`   检测结果：${item.detail}`);
+    if(item.bad)lines.push(`   改进建议：${item.fix}`);
+  });
+  const formatJudge=item=>`${item.name}：${item.v.toFixed(1)}${dbUnit(item.name)}（标准 ${item.lo}–${item.hi}${dbUnit(item.name)}）`;
+  lines.push("",`四、数据库评判 · ${scene}`,"--------------------------------",j.note,"","符合标准的优点：");
+  if(j.pro.length)j.pro.forEach((item,index)=>lines.push(`${index+1}. ${formatJudge(item)}`));
+  else lines.push("无符合标准的指标。");
+  lines.push("","待改进的缺点：");
+  if(j.con.length)j.con.forEach((item,index)=>{
+    lines.push(`${index+1}. ${formatJudge(item)}，${item.dir==="low"?"偏低":"偏高"}`);
+    lines.push(`   改进建议：${item.advice}`);
+  });
+  else lines.push("全部指标均符合当前场景标准，请继续保持。");
+  lines.push("","五、说明","--------------------------------",
+    "本报告由浏览器根据录音的声学特征自动生成，仅供发声、朗读与表达练习参考，不作为医学诊断依据。",
+    "全部分析均在本地浏览器完成，录音与分析数据不会因下载报告而上传到服务器。");
+  return lines.join("\r\n");
+}
+function downloadTextReport(){
+  if(!lastReport){toast("请先完成一段录音分析");return;}
+  const inputName=$("videoName")&&$("videoName").value.trim();
+  const name=reportSafeName(inputName||defaultVideoName());
+  const text=buildTextReport(lastReport,currentScene,name);
+  const blob=new Blob(["\ufeff",text],{type:"text/plain;charset=utf-8"});
+  const link=document.createElement("a");
+  link.href=URL.createObjectURL(blob);
+  link.download=`${name}_文字分析.txt`;
+  document.body.appendChild(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(link.href),3000);
+  toast("文字分析报告已下载 ✓");
 }
 function preferredVideoMimeType(){
   if(typeof MediaRecorder==="undefined"||!MediaRecorder.isTypeSupported)return "";
